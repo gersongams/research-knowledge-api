@@ -1,0 +1,178 @@
+### Knowledge Base API - Linear Test Flow
+### Run requests in order - each captures its response for the next
+### IMPORTANT: Run Step 2 first, then Step 3, then Step 4, etc.
+
+@baseUrl = http://localhost:3001
+
+### ==========================================
+### STEP 1: Health Check
+### ==========================================
+
+GET {{baseUrl}}/health
+
+### ==========================================
+### STEP 2: Create Tenant (RUN THIS FIRST!)
+### ==========================================
+
+# @name tenant
+POST {{baseUrl}}/tenants
+Content-Type: application/json
+
+{
+  "name": "Acme Inc.",
+  "primaryLocale": "en-US"
+}
+
+### ==========================================
+### STEP 3: Create Topics (run both)
+### ==========================================
+
+# @name topicAuth
+POST {{baseUrl}}/topics
+Content-Type: application/json
+
+{
+  "name": "Authentication"
+}
+
+###
+
+# @name topicBilling
+POST {{baseUrl}}/topics
+Content-Type: application/json
+
+{
+  "name": "Billing"
+}
+
+### ==========================================
+### STEP 4: Create Articles
+### ==========================================
+
+# @name article1
+POST {{baseUrl}}/articles
+Content-Type: application/json
+
+{
+  "tenantId": "{{tenant.response.body.id}}",
+  "title": "How to reset your password",
+  "body": "To reset your password:\n1. Go to Settings\n2. Click Security\n3. Select Reset Password\n4. Follow the email instructions",
+  "publishedYear": 2024,
+  "aliases": ["Password reset guide", "Forgot password", "Change password"],
+  "topicIds": ["{{topicAuth.response.body.id}}"]
+}
+
+###
+
+# @name article2
+POST {{baseUrl}}/articles
+Content-Type: application/json
+
+{
+  "tenantId": "{{tenant.response.body.id}}",
+  "title": "Understanding your invoice",
+  "body": "Your monthly invoice includes subscription fees, usage charges, and applicable taxes.",
+  "publishedYear": 2024,
+  "aliases": ["Invoice help", "Billing questions"],
+  "topicIds": ["{{topicBilling.response.body.id}}"]
+}
+
+### ==========================================
+### STEP 5: Create Duplicate (triggers warning)
+### ==========================================
+
+POST {{baseUrl}}/articles
+Content-Type: application/json
+
+{
+  "tenantId": "{{tenant.response.body.id}}",
+  "title": "Password reset guide",
+  "body": "This matches an existing alias - should trigger duplicate warning!",
+  "publishedYear": 2024,
+  "aliases": [],
+  "topicIds": []
+}
+
+### ==========================================
+### STEP 6: Read Operations
+### ==========================================
+
+GET {{baseUrl}}/tenants
+
+###
+
+GET {{baseUrl}}/tenants/{{tenant.response.body.id}}
+
+###
+
+GET {{baseUrl}}/topics
+
+###
+
+GET {{baseUrl}}/articles
+
+###
+
+GET {{baseUrl}}/articles?tenantId={{tenant.response.body.id}}
+
+###
+
+GET {{baseUrl}}/articles?title=password
+
+###
+
+GET {{baseUrl}}/articles/{{article1.response.body.id}}
+
+###
+
+GET {{baseUrl}}/tenants/{{tenant.response.body.id}}/duplicates
+
+### ==========================================
+### STEP 7: Update Article
+### ==========================================
+
+PUT {{baseUrl}}/articles/{{article1.response.body.id}}
+Content-Type: application/json
+
+{
+  "title": "How to reset your password (Updated)",
+  "aliases": ["Password reset", "Forgot my password"],
+  "needsReview": false
+}
+
+### ==========================================
+### STEP 8: Error Cases
+### ==========================================
+
+POST {{baseUrl}}/articles
+Content-Type: application/json
+
+{
+  "tenantId": "{{tenant.response.body.id}}",
+  "title": "Missing body field",
+  "publishedYear": 2024
+}
+
+###
+
+POST {{baseUrl}}/articles
+Content-Type: application/json
+
+{
+  "tenantId": "not-a-valid-uuid",
+  "title": "Test",
+  "body": "Test body",
+  "publishedYear": 2024
+}
+
+###
+
+GET {{baseUrl}}/articles/00000000-0000-0000-0000-000000000000
+
+### ==========================================
+### STEP 9: Cleanup
+### ==========================================
+
+# DELETE {{baseUrl}}/articles/{{article1.response.body.id}}
+
+# DELETE {{baseUrl}}/tenants/{{tenant.response.body.id}}
