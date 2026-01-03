@@ -2,6 +2,7 @@ node_modules/
 dist/
 drizzle/
 data/
+coverage/
 .env
 *.log
 *.db
